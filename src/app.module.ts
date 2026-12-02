@@ -7,6 +7,7 @@ import { DatabaseModule } from './database/database.module.js';
 import { ProjectsModule } from './projects/projects.module.js';
 import { ProjectMembersModule } from './project-members/project-members.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { QueueModule } from './queue/queue.module.js';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { AuthModule } from './auth/auth.module.js';
     ProjectsModule,
     ProjectMembersModule,
     AuthModule,
+    QueueModule,
   ],
   controllers: [AppController],
   providers: [AppService],
