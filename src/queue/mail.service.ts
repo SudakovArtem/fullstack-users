@@ -1,4 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { MailDeliveryEntity } from './entities/mail-delivery.entity.js';
 
 export type MailResult = {
   messageId: string;
@@ -9,27 +12,36 @@ export type MailResult = {
 export class MailService {
   private readonly logger = new Logger(MailService.name);
 
-  private readonly sent = new Map<string, MailResult>();
+  constructor(
+    @InjectRepository(MailDeliveryEntity)
+    private readonly mailDeliveryRepository: Repository<MailDeliveryEntity>,
+  ) {}
 
   async sendInvitation(
     invitationId: string,
     email: string,
   ): Promise<MailResult> {
-    const cached = this.sent.get(invitationId);
-    if (cached) {
-      this.logger.log(
-        `email skipped (already sent) invitationId=${invitationId} email=${email}`,
-      );
-      return cached;
-    }
+    const { raw } = await this.mailDeliveryRepository
+      .createQueryBuilder()
+      .insert()
+      .values({ invitationId, messageId: `msg-${invitationId}` })
+      .orIgnore()
+      .returning(['invitationId'])
+      .updateEntity(false)
+      .execute();
 
-    const result: MailResult = {
-      messageId: `msg-${invitationId}`,
-      sentAt: new Date().toISOString(),
-    };
-    this.sent.set(invitationId, result);
+    const delivery = await this.mailDeliveryRepository.findOneByOrFail({
+      invitationId,
+    });
 
-    this.logger.log(`email sent invitationId=${invitationId} email=${email}`);
-    return result;
+    const inserted = Array.isArray(raw) && raw.length > 0;
+    const status = inserted ? 'email sent' : 'email skipped (already sent)';
+    const sentAt = delivery.sentAt.toISOString();
+
+    this.logger.log(
+      `${status} invitationId=${invitationId} email=${email} sentAt=${sentAt}`,
+    );
+
+    return { messageId: delivery.messageId, sentAt };
   }
 }

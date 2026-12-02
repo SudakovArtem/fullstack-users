@@ -6,6 +6,8 @@ import { DemoJobProducer } from './demo-job.producer.js';
 import { DemoJobProcessor } from './demo-job.processor.js';
 import { DemoJobController } from './demo-job.controller.js';
 import { MailService } from './mail.service.js';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { MailDeliveryEntity } from './entities/mail-delivery.entity.js';
 
 @Module({
   imports: [
@@ -22,6 +24,7 @@ import { MailService } from './mail.service.js';
     BullModule.registerQueue({
       name: DEMO_QUEUE,
     }),
+    TypeOrmModule.forFeature([MailDeliveryEntity]),
   ],
   controllers: [DemoJobController],
   providers: [DemoJobProducer, DemoJobProcessor, MailService],
