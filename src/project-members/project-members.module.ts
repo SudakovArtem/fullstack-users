@@ -10,6 +10,7 @@ import { UpdateProjectMemberRoleUseCase } from './application/update-project-mem
 import { RemoveProjectMemberUseCase } from './application/remove-project-member.use-case.js';
 import { SecurityModule } from '../security/security.module.js';
 import { CreateProjectMemberUseCase } from './application/create-project-member.use-case.js';
+import { QueueModule } from '../queue/queue.module.js';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { CreateProjectMemberUseCase } from './application/create-project-member.
     ProjectsModule,
     UsersModule,
     SecurityModule,
+    QueueModule,
   ],
   controllers: [ProjectMembersController],
   providers: [
