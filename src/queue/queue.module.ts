@@ -5,6 +5,7 @@ import { DEMO_QUEUE } from './queue.constants.js';
 import { DemoJobProducer } from './demo-job.producer.js';
 import { DemoJobProcessor } from './demo-job.processor.js';
 import { DemoJobController } from './demo-job.controller.js';
+import { MailService } from './mail.service.js';
 
 @Module({
   imports: [
@@ -23,7 +24,7 @@ import { DemoJobController } from './demo-job.controller.js';
     }),
   ],
   controllers: [DemoJobController],
-  providers: [DemoJobProducer, DemoJobProcessor],
+  providers: [DemoJobProducer, DemoJobProcessor, MailService],
   exports: [DemoJobProducer],
 })
 export class QueueModule {}
