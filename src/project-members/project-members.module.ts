@@ -10,15 +10,14 @@ import { UpdateProjectMemberRoleUseCase } from './application/update-project-mem
 import { RemoveProjectMemberUseCase } from './application/remove-project-member.use-case.js';
 import { SecurityModule } from '../security/security.module.js';
 import { CreateProjectMemberUseCase } from './application/create-project-member.use-case.js';
-import { QueueModule } from '../queue/queue.module.js';
+import { OutboxEventEntity } from '../outbox/entities/outbox-event.entity.js';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([ProjectMemberEntity]),
+    TypeOrmModule.forFeature([ProjectMemberEntity, OutboxEventEntity]),
     ProjectsModule,
     UsersModule,
     SecurityModule,
-    QueueModule,
   ],
   controllers: [ProjectMembersController],
   providers: [
