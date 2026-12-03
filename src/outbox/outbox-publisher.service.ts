@@ -1,6 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Interval } from '@nestjs/schedule';
-import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { OutboxEventEntity } from './entities/outbox-event.entity.js';
 import { ProjectMemberAddedProducer } from '../queue/notifications/project-member-added.producer.js';
@@ -12,7 +11,6 @@ export class OutboxPublisher {
   private isRunning = false;
 
   constructor(
-    @InjectRepository(OutboxEventEntity)
     private readonly dataSource: DataSource,
     private readonly projectMemberAddedProducer: ProjectMemberAddedProducer,
   ) {}
