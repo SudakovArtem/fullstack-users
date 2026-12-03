@@ -1,14 +1,10 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { BullModule } from '@nestjs/bullmq';
-import { DEMO_QUEUE, NOTIFICATIONS_QUEUE } from './queue.constants.js';
-import { DemoJobProducer } from './demo-job.producer.js';
-import { DemoJobProcessor } from './demo-job.processor.js';
-import { DemoJobController } from './demo-job.controller.js';
+import { NOTIFICATIONS_QUEUE } from './queue.constants.js';
 import { MailService } from './mail.service.js';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { MailDeliveryEntity } from './entities/mail-delivery.entity.js';
-import { ProjectMemberAddedProducer } from './notifications/project-member-added.producer.js';
 import { NotificationsProcessor } from './notifications/notifications.processor.js';
 
 @Module({
@@ -23,20 +19,9 @@ import { NotificationsProcessor } from './notifications/notifications.processor.
         },
       }),
     }),
-    BullModule.registerQueue(
-      { name: DEMO_QUEUE },
-      { name: NOTIFICATIONS_QUEUE },
-    ),
+    BullModule.registerQueue({ name: NOTIFICATIONS_QUEUE }),
     TypeOrmModule.forFeature([MailDeliveryEntity]),
   ],
-  controllers: [DemoJobController],
-  providers: [
-    DemoJobProducer,
-    DemoJobProcessor,
-    MailService,
-    NotificationsProcessor,
-    ProjectMemberAddedProducer,
-  ],
-  exports: [DemoJobProducer, ProjectMemberAddedProducer],
+  providers: [MailService, NotificationsProcessor],
 })
-export class QueueModule {}
+export class QueueWorkerModule {}

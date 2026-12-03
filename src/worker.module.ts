@@ -1,8 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { ScheduleModule } from '@nestjs/schedule';
 import { DatabaseModule } from './database/database.module.js';
-import { OutboxModule } from './outbox/outbox.module.js';
+import { QueueWorkerModule } from './queue/queue-worker.module.js';
 
 @Module({
   imports: [
@@ -10,8 +9,7 @@ import { OutboxModule } from './outbox/outbox.module.js';
       isGlobal: true,
     }),
     DatabaseModule,
-    ScheduleModule.forRoot(),
-    OutboxModule,
+    QueueWorkerModule,
   ],
 })
-export class BackgroundModule {}
+export class WorkerModule {}
