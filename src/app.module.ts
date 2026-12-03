@@ -8,6 +8,8 @@ import { ProjectsModule } from './projects/projects.module.js';
 import { ProjectMembersModule } from './project-members/project-members.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { QueueModule } from './queue/queue.module.js';
+import { OutboxModule } from './outbox/outbox.module.js';
+import { ScheduleModule } from '@nestjs/schedule';
 
 @Module({
   imports: [
@@ -20,6 +22,8 @@ import { QueueModule } from './queue/queue.module.js';
     ProjectMembersModule,
     AuthModule,
     QueueModule,
+    OutboxModule,
+    ScheduleModule.forRoot(),
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -13,6 +13,7 @@ import {
 } from '../entities/project-member.entity.js';
 import { randomUUID } from 'node:crypto';
 import { OutboxEventEntity } from '../../outbox/entities/outbox-event.entity.js';
+import { OutboxEvent } from '../../outbox/outbox-event.types.js';
 
 const PG_UNIQUE_VIOLATION = '23505';
 
@@ -85,7 +86,7 @@ export class CreateProjectMemberUseCase {
       if (email !== null) {
         await outboxRepository.insert({
           id: randomUUID(),
-          eventType: 'project_member_added',
+          eventType: OutboxEvent.PROJECT_MEMBER_ADDED,
           payload: {
             projectId: project.id,
             projectName: project.name,

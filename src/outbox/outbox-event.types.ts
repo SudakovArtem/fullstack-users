@@ -4,3 +4,7 @@ export type ProjectMemberAddedPayload = {
   userId: number;
   email: string;
 };
+
+export enum OutboxEvent {
+  PROJECT_MEMBER_ADDED = 'project_member_added',
+}
