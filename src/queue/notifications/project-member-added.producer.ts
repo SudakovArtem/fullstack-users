@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { Queue } from 'bullmq';
 import {
   NOTIFICATIONS_QUEUE,
@@ -8,7 +8,7 @@ import type { ProjectMemberAddedJobData } from './project-member-added.types.js'
 import { ConfigService } from '@nestjs/config';
 
 @Injectable()
-export class ProjectMemberAddedProducer {
+export class ProjectMemberAddedProducer implements OnModuleDestroy {
   private readonly queue: Queue<ProjectMemberAddedJobData>;
   private readonly logger = new Logger(ProjectMemberAddedProducer.name);
 
