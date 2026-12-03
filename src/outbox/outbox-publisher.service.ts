@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Interval } from '@nestjs/schedule';
 import { InjectRepository } from '@nestjs/typeorm';
-import { IsNull, Repository } from 'typeorm';
+import { DataSource } from 'typeorm';
 import { OutboxEventEntity } from './entities/outbox-event.entity.js';
 import { ProjectMemberAddedProducer } from '../queue/notifications/project-member-added.producer.js';
 import { OutboxEvent } from './outbox-event.types.js';
@@ -13,7 +13,7 @@ export class OutboxPublisher {
 
   constructor(
     @InjectRepository(OutboxEventEntity)
-    private readonly outboxRepository: Repository<OutboxEventEntity>,
+    private readonly dataSource: DataSource,
     private readonly projectMemberAddedProducer: ProjectMemberAddedProducer,
   ) {}
 
@@ -27,41 +27,18 @@ export class OutboxPublisher {
     this.isRunning = true;
 
     try {
-      const events = await this.findPendingEvents();
+      for (let i = 0; i < 10; i++) {
+        const published = await this.publishNext();
 
-      if (events.length === 0) {
-        return;
-      }
-
-      this.logger.log(`Found ${events.length} pending events`);
-
-      for (const event of events) {
-        await this.publishEvent(event);
-
-        await this.markAsPublished(event.id);
-
-        this.logger.log(
-          `Event published: id=${event.id} type=${event.eventType}`,
-        );
+        if (!published) {
+          break;
+        }
       }
     } catch (error) {
-      this.logger.error('Outbox polling failed', error);
+      this.logger.error('Outbox publishing failed', error);
     } finally {
       this.isRunning = false;
     }
-  }
-
-  private async findPendingEvents(): Promise<OutboxEventEntity[]> {
-    return this.outboxRepository.find({
-      where: {
-        publishedAt: IsNull(),
-      },
-      order: {
-        createdAt: 'ASC',
-        id: 'ASC',
-      },
-      take: 10,
-    });
   }
 
   private async publishEvent(event: OutboxEventEntity): Promise<void> {
@@ -80,10 +57,28 @@ export class OutboxPublisher {
     }
   }
 
-  private async markAsPublished(eventId: string): Promise<void> {
-    await this.outboxRepository.update(
-      { id: eventId },
-      { publishedAt: new Date() },
-    );
+  private async publishNext(): Promise<boolean> {
+    return this.dataSource.transaction(async (manager) => {
+      const repository = manager.getRepository(OutboxEventEntity);
+
+      const event = await repository
+        .createQueryBuilder('event')
+        .where('event.publishedAt IS NULL')
+        .orderBy('event.createdAt', 'ASC')
+        .addOrderBy('event.id', 'ASC')
+        .setLock('pessimistic_write')
+        .setOnLocked('skip_locked')
+        .take(1)
+        .getOne();
+
+      if (!event) {
+        return false;
+      }
+
+      await this.publishEvent(event);
+      await repository.update({ id: event.id }, { publishedAt: new Date() });
+
+      return true;
+    });
   }
 }
