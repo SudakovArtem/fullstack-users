@@ -26,9 +26,9 @@ export class OutboxPublisher {
 
     try {
       for (let i = 0; i < 10; i++) {
-        const published = await this.publishNext();
+        const processed = await this.publishNext();
 
-        if (!published) {
+        if (!processed) {
           break;
         }
       }
@@ -62,7 +62,9 @@ export class OutboxPublisher {
       const event = await repository
         .createQueryBuilder('event')
         .where('event.publishedAt IS NULL')
-        .orderBy('event.createdAt', 'ASC')
+        .andWhere('event.nextAttemptAt <= NOW()')
+        .orderBy('event.nextAttemptAt', 'ASC')
+        .addOrderBy('event.createdAt', 'ASC')
         .addOrderBy('event.id', 'ASC')
         .setLock('pessimistic_write')
         .setOnLocked('skip_locked')
@@ -73,10 +75,43 @@ export class OutboxPublisher {
         return false;
       }
 
-      await this.publishEvent(event);
-      await repository.update({ id: event.id }, { publishedAt: new Date() });
+      try {
+        await this.publishEvent(event);
+      } catch (error) {
+        const attempts = event.attempts + 1;
+
+        const delay = this.calculateBackoff(attempts);
+
+        const nextAttemptAt = new Date(Date.now() + delay);
+
+        const lastError =
+          error instanceof Error ? error.message : String(error);
+
+        await repository.update(
+          { id: event.id },
+          {
+            attempts,
+            lastError,
+            nextAttemptAt,
+          },
+        );
+
+        return true;
+      }
+
+      await repository.update(
+        { id: event.id },
+        { publishedAt: new Date(), lastError: null },
+      );
 
       return true;
     });
+  }
+
+  private calculateBackoff(attempts: number): number {
+    const baseDelay = 1000;
+    const maxDelay = 60_000;
+
+    return Math.min(maxDelay, baseDelay * 2 ** (attempts - 1));
   }
 }
