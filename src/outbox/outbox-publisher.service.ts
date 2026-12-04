@@ -9,6 +9,8 @@ import { OutboxEvent } from './outbox-event.types.js';
 export class OutboxPublisher {
   private readonly logger = new Logger(OutboxPublisher.name);
   private isRunning = false;
+  private isStopping = false;
+  private activeTick: Promise<void> | null = null;
 
   constructor(
     private readonly dataSource: DataSource,
@@ -17,26 +19,52 @@ export class OutboxPublisher {
 
   @Interval(2000)
   async tick(): Promise<void> {
-    if (this.isRunning) {
-      this.logger.log('Tick skipped');
+    if (this.isStopping || this.isRunning) {
       return;
     }
 
     this.isRunning = true;
 
     try {
-      for (let i = 0; i < 10; i++) {
-        const processed = await this.publishNext();
+      this.activeTick = this.processBatch();
 
-        if (!processed) {
-          break;
-        }
-      }
+      await this.activeTick;
     } catch (error) {
       this.logger.error('Outbox publishing failed', error);
     } finally {
+      this.activeTick = null;
       this.isRunning = false;
     }
+  }
+
+  private async processBatch(): Promise<void> {
+    for (let i = 0; i < 10; i++) {
+      if (this.isStopping) {
+        break;
+      }
+
+      const processed = await this.publishNext();
+
+      if (!processed) {
+        break;
+      }
+    }
+  }
+
+  async stop(): Promise<void> {
+    this.isStopping = true;
+
+    this.logger.log('Publisher stopping');
+
+    if (this.activeTick) {
+      try {
+        await this.activeTick;
+      } catch (error) {
+        this.logger.error('Active batch finished with an error', error);
+      }
+    }
+
+    this.logger.log('Publisher stopped');
   }
 
   private async publishEvent(event: OutboxEventEntity): Promise<void> {

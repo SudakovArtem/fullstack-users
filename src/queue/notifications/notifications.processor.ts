@@ -25,4 +25,8 @@ export class NotificationsProcessor extends WorkerHost {
         throw new Error(`Unknown notification job: ${job.name}`);
     }
   }
+
+  async stop(): Promise<void> {
+    await this.worker.close();
+  }
 }
