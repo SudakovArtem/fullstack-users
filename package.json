@@ -18,6 +18,7 @@
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
     "queue:status": "node --env-file=.env dist/scripts/queue-status.js",
+    "queue:retry": "node --env-file=.env dist/scripts/queue-retry.js",
     "lint": "oxlint --type-aware src/ test/",
     "test": "vitest run",
     "test:watch": "vitest",
