@@ -21,10 +21,6 @@ export class NotificationsProcessor extends WorkerHost {
   async process(job: Job<ProjectMemberAddedJobData>): Promise<void> {
     this.logger.log(`Job started: id=${job.id} pid=${process.pid}`);
 
-    await new Promise<void>((resolve) => {
-      setTimeout(resolve, 3000);
-    });
-
     switch (job.name) {
       case PROJECT_MEMBER_ADDED_JOB: {
         const { invitationId, email } = job.data;
