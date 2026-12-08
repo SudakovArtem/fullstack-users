@@ -15,7 +15,7 @@ describe('AppService', () => {
     spy.mockRestore();
   });
 
-  it('should return a mocked response', async () => {
+  it('should return a mocked response', () => {
     const service = new AppService();
 
     const spy = vi

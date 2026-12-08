@@ -55,7 +55,7 @@ describe('AuthService', () => {
     };
   });
 
-  it('should return access token if user exists', async () => {
+  it('should return an access token for valid credentials', async () => {
     usersService.findByEmail.mockResolvedValue(user);
     vi.mocked(argon2.verify).mockResolvedValue(true);
     jwtService.signAsync.mockResolvedValue('mock-access-token');
