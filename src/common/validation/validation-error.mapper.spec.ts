@@ -24,7 +24,7 @@ describe('mapValidationErrors', () => {
     ]);
   });
 
-  it('empty error', () => {
+  it('should return an empty array when there are no errors', () => {
     const errors: ValidationError[] = [];
 
     const result = mapValidationErrors(errors);
@@ -32,7 +32,7 @@ describe('mapValidationErrors', () => {
     expect(result).toHaveLength(0);
   });
 
-  it('multiple constraints on a single property', () => {
+  it('should return multiple constraints on a single property', () => {
     const errors: ValidationError[] = [
       {
         property: 'name',
@@ -46,7 +46,6 @@ describe('mapValidationErrors', () => {
 
     const result = mapValidationErrors(errors);
 
-    expect(result).toHaveLength(2);
     expect(result).toEqual([
       {
         detail: 'Name is required',
@@ -59,7 +58,7 @@ describe('mapValidationErrors', () => {
     ]);
   });
 
-  it('nested error', () => {
+  it('should build a pointer for nested errors', () => {
     const errors: ValidationError[] = [
       {
         property: 'data',
@@ -82,14 +81,15 @@ describe('mapValidationErrors', () => {
 
     const result = mapValidationErrors(errors);
 
-    expect(result).toHaveLength(1);
-    expect(result[0]).toEqual({
-      detail: 'Email is invalid',
-      pointer: '/data/attributes/email',
-    });
+    expect(result).toEqual([
+      {
+        detail: 'Email is invalid',
+        pointer: '/data/attributes/email',
+      },
+    ]);
   });
 
-  it('missing value', () => {
+  it('should return an undefined pointer for a missing value', () => {
     const errors: ValidationError[] = [
       {
         property: 'email',
@@ -102,7 +102,6 @@ describe('mapValidationErrors', () => {
 
     const result = mapValidationErrors(errors);
 
-    expect(result).toHaveLength(1);
     expect(result).toStrictEqual([
       {
         detail: 'Email is required',
@@ -111,7 +110,7 @@ describe('mapValidationErrors', () => {
     ]);
   });
 
-  it('several independent properties', () => {
+  it('should build a pointer for several independent properties', () => {
     const errors: ValidationError[] = [
       {
         property: 'name',
@@ -131,14 +130,15 @@ describe('mapValidationErrors', () => {
 
     const result = mapValidationErrors(errors);
 
-    expect(result).toHaveLength(2);
-    expect(result[0]).toEqual({
-      detail: 'Name is required',
-      pointer: '/name',
-    });
-    expect(result[1]).toEqual({
-      detail: 'Email is invalid',
-      pointer: '/email',
-    });
+    expect(result).toEqual([
+      {
+        detail: 'Name is required',
+        pointer: '/name',
+      },
+      {
+        detail: 'Email is invalid',
+        pointer: '/email',
+      },
+    ]);
   });
 });
