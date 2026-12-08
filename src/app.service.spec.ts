@@ -2,7 +2,7 @@ import { AppService } from './app.service.js';
 import { describe, expect, it, vi } from 'vitest';
 
 describe('AppService', () => {
-  it('should return an Hello World!', async () => {
+  it('should return an Hello World!', () => {
     const service = new AppService();
 
     const spy = vi.spyOn(service, 'getHello');
