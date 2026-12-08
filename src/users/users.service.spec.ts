@@ -4,12 +4,17 @@ import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import type { Repository } from 'typeorm';
 import { UserEntity } from './entities/user.entity.js';
 import { UsersService } from './users.service.js';
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
+import { QueryFailedError } from 'typeorm';
 
 describe('UsersService', () => {
   const createRepositoryMock = () => ({
     findOneBy: vi.fn<Repository<UserEntity>['findOneBy']>(),
     save: vi.fn<(user: UserEntity) => Promise<UserEntity>>(),
+    create:
+      vi.fn<
+        (input: Parameters<UsersService['createWithPassword']>[0]) => UserEntity
+      >(),
   });
 
   let repository: ReturnType<typeof createRepositoryMock>;
@@ -96,7 +101,7 @@ describe('UsersService', () => {
     });
   });
 
-  it('should update user if email exists', async () => {
+  it('should update name without changing other attributes', async () => {
     user.passwordHash = 'mock-password-hash';
     const expectedUser: UserEntity = {
       id: user.id,
@@ -128,5 +133,138 @@ describe('UsersService', () => {
     ).rejects.toThrow(NotFoundException);
     expect(repository.findOneBy).toHaveBeenCalledWith({ id: 999 });
     expect(repository.save).not.toHaveBeenCalled();
+  });
+
+  it('should create and save a user with password hash', async () => {
+    // Arrange
+    const input = {
+      name: 'New user',
+      email: 'new@example.test',
+      passwordHash: 'mock-password-hash',
+    };
+
+    const createdUser = Object.assign(new UserEntity(), input);
+
+    const savedUser: UserEntity = {
+      name: createdUser.name,
+      email: createdUser.email,
+      passwordHash: createdUser.passwordHash,
+      id: 8,
+    };
+
+    repository.create.mockReturnValue(createdUser);
+    repository.save.mockResolvedValue(savedUser);
+
+    // Act
+    const result = await service.createWithPassword(input);
+
+    // Assert
+    expect(repository.create).toHaveBeenCalledWith(input);
+
+    expect(repository.save).toHaveBeenCalledTimes(1);
+
+    expect(repository.save.mock.calls[0]?.[0]).toBe(createdUser);
+
+    expect(result).toEqual(savedUser);
+  });
+
+  it('should throw ConflictException when email is already taken', async () => {
+    // Arrange
+    const email = 'taken@example.test';
+
+    const driverError = Object.assign(new Error('Duplicate email'), {
+      code: '23505',
+    });
+
+    const error = new QueryFailedError(
+      'UPDATE users SET email = $1 WHERE id = $2',
+      [email, user.id],
+      driverError,
+    );
+
+    repository.findOneBy.mockResolvedValue(user);
+    repository.save.mockRejectedValue(error);
+
+    // Act & Assert
+    await expect(service.update(user.id, { email })).rejects.toThrow(
+      ConflictException,
+    );
+
+    expect(repository.save).toHaveBeenCalledWith({
+      id: user.id,
+      name: user.name,
+      passwordHash: user.passwordHash,
+      email,
+    });
+
+    expect(repository.save).toHaveBeenCalledTimes(1);
+  });
+
+  it('should update email without changing other attributes', async () => {
+    user.passwordHash = 'mock-password-hash';
+    const expectedUser: UserEntity = {
+      id: user.id,
+      name: user.name,
+      email: 'updated@example.test',
+      passwordHash: user.passwordHash,
+    };
+
+    repository.findOneBy.mockResolvedValue(user);
+    repository.save.mockResolvedValue(expectedUser);
+
+    const result = await service.update(7, {
+      email: 'updated@example.test',
+    });
+
+    expect(result).toEqual(expectedUser);
+    expect(repository.findOneBy).toHaveBeenCalledWith({ id: 7 });
+    expect(repository.save).toHaveBeenCalledWith(expectedUser);
+    expect(repository.save).toHaveBeenCalledTimes(1);
+  });
+
+  it('should propagate a save error when creating a user', async () => {
+    const input = {
+      name: 'New user',
+      email: 'new@example.test',
+      passwordHash: 'mock-password-hash',
+    };
+
+    const createdUser = Object.assign(new UserEntity(), input);
+
+    const error = new Error('Database unavailable');
+
+    repository.create.mockReturnValue(createdUser);
+    repository.save.mockRejectedValue(error);
+
+    await expect(service.createWithPassword(input)).rejects.toBe(error);
+  });
+
+  it('should propagate a foreign key violation when updating a user', async () => {
+    const email = 'updated@example.test';
+    const driverError = Object.assign(new Error('Foreign key violation'), {
+      code: '23503',
+    });
+
+    const error = new QueryFailedError(
+      'UPDATE users SET email = $1 WHERE id = $2',
+      [email, user.id],
+      driverError,
+    );
+
+    repository.findOneBy.mockResolvedValue(user);
+    repository.save.mockRejectedValue(error);
+
+    await expect(service.update(user.id, { email })).rejects.toBe(error);
+  });
+
+  it('should propagate a plain save error when updating a user', async () => {
+    const error = new Error('Database unavailable');
+
+    repository.findOneBy.mockResolvedValue(user);
+    repository.save.mockRejectedValue(error);
+
+    await expect(
+      service.update(user.id, { email: 'updated@example.test' }),
+    ).rejects.toBe(error);
   });
 });
